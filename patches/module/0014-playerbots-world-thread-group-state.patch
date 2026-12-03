@@ -1,8 +1,8 @@
 diff --git a/src/Ai/Base/Actions/BattleGroundJoinAction.cpp b/src/Ai/Base/Actions/BattleGroundJoinAction.cpp
-index cad9e71..2e50ac3 100644
+index c2f7bfd..10057f7 100644
 --- a/src/Ai/Base/Actions/BattleGroundJoinAction.cpp
 +++ b/src/Ai/Base/Actions/BattleGroundJoinAction.cpp
-@@ -12,6 +12,8 @@
+@@ -13,6 +13,8 @@
  #include "GroupMgr.h"
  #include "PlayerbotAI.h"
  #include "PlayerbotOperations.h"
@@ -11,7 +11,7 @@ index cad9e71..2e50ac3 100644
  #include "PlayerbotWorldThreadProcessor.h"
  #include "Playerbots.h"
  #include "PositionValue.h"
-@@ -44,6 +46,21 @@ bool BGJoinAction::Execute(Event /*event*/)
+@@ -50,6 +52,21 @@ bool BGJoinAction::Execute(Event /*event*/)
              if (i != ratedList.end())
                  isRated = true;
  
@@ -33,7 +33,7 @@ index cad9e71..2e50ac3 100644
              if (isRated && !gatherArenaTeam(type))
                  return false;
  
-@@ -59,6 +76,20 @@ bool BGJoinAction::Execute(Event /*event*/)
+@@ -65,6 +82,20 @@ bool BGJoinAction::Execute(Event /*event*/)
      return JoinQueue(queueType);
  }
  
@@ -160,7 +160,7 @@ index e97466a..a8e9fc5 100644
  
      botAI->TellMaster(out);
 diff --git a/src/Ai/Base/Actions/LootRollAction.cpp b/src/Ai/Base/Actions/LootRollAction.cpp
-index bcc2a31..2180a60 100644
+index de876a9..54aba90 100644
 --- a/src/Ai/Base/Actions/LootRollAction.cpp
 +++ b/src/Ai/Base/Actions/LootRollAction.cpp
 @@ -11,8 +11,42 @@
@@ -206,7 +206,7 @@ index bcc2a31..2180a60 100644
  bool LootRollAction::Execute(Event /*event*/)
  {
      Group* group = bot->GetGroup();
-@@ -97,10 +131,10 @@ bool LootRollAction::Execute(Event /*event*/)
+@@ -104,10 +138,10 @@ bool LootRollAction::Execute(Event /*event*/)
          {
              case MASTER_LOOT:
              case FREE_FOR_ALL:
@@ -219,7 +219,7 @@ index bcc2a31..2180a60 100644
                  break;
          }
          voted = true;
-@@ -177,7 +211,7 @@ bool MasterLootRollAction::Execute(Event event)
+@@ -184,7 +218,7 @@ bool MasterLootRollAction::Execute(Event event)
      if (!group)
          return false;
  
@@ -307,26 +307,26 @@ index 8657a1f..f68e3bc 100644
              std::ostringstream out;
              out << PlayerbotTextMgr::instance().GetBotTextOrDefault(
 diff --git a/src/Ai/Dungeon/FoS/FoSActions.cpp b/src/Ai/Dungeon/FoS/FoSActions.cpp
-index 6d26e42..90c6164 100644
+index 0d6d6b6..5da591f 100644
 --- a/src/Ai/Dungeon/FoS/FoSActions.cpp
 +++ b/src/Ai/Dungeon/FoS/FoSActions.cpp
-@@ -5,6 +5,7 @@
-  */
+@@ -6,6 +6,7 @@
  
  #include "FoSActions.h"
+ #include "FoSTriggers.h"
 +#include "PlayerbotWorldThread.h"
  #include "Playerbots.h"
+ #include "ThreatHelpers.h"
  
- bool MoveFromBronjahmAction::Execute(Event /*event*/)
-@@ -40,7 +41,7 @@ bool AttackCorruptedSoulFragmentAction::Execute(Event /*event*/)
-                     ObjectGuid currentSkullGuid = group->GetTargetIcon(7);
-                     if (currentSkullGuid.IsEmpty() || currentSkullGuid != unit->GetGUID())
-                     {
--                        group->SetTargetIcon(7, bot->GetGUID(), unit->GetGUID());  // 7 = skull
-+                        PlayerbotWorldThread::SetTargetIcon(bot, group, 7, unit->GetGUID());  // 7 = skull
-                     }
+@@ -42,7 +43,7 @@ bool AttackCorruptedSoulFragmentAction::Execute(Event /*event*/)
+                 ObjectGuid currentSkullGuid = group->GetTargetIcon(7);
+                 if (currentSkullGuid.IsEmpty() || currentSkullGuid != unit->GetGUID())
+                 {
+-                    group->SetTargetIcon(7, bot->GetGUID(), unit->GetGUID());  // 7 = skull
++                    PlayerbotWorldThread::SetTargetIcon(bot, group, 7, unit->GetGUID());  // 7 = skull
                  }
-                 break;
+             }
+             break;
 diff --git a/src/Ai/Raid/ICC/Action/ICCActions_BPC.cpp b/src/Ai/Raid/ICC/Action/ICCActions_BPC.cpp
 index 9fe54c2..4bd711b 100644
 --- a/src/Ai/Raid/ICC/Action/ICCActions_BPC.cpp
@@ -790,7 +790,7 @@ index 98a622b..106f865 100644
  
  void IccApplyHeroicBuffToMember(Player* member, bool applyPainSupp, bool applyNoThreat)
 diff --git a/src/Ai/Raid/MC/MCActions.cpp b/src/Ai/Raid/MC/MCActions.cpp
-index 3707c59..bbf262f 100644
+index 116160b..cc9ea98 100644
 --- a/src/Ai/Raid/MC/MCActions.cpp
 +++ b/src/Ai/Raid/MC/MCActions.cpp
 @@ -6,6 +6,7 @@
@@ -810,7 +810,7 @@ index 3707c59..bbf262f 100644
                  return true;
              }
          }
-@@ -338,6 +339,6 @@ bool McCoreHoundMarkAction::Execute(Event /*event*/)
+@@ -338,7 +339,7 @@ bool McCoreHoundMarkAction::Execute(Event /*event*/)
      if (!target)
          return false;
  
@@ -818,6 +818,7 @@ index 3707c59..bbf262f 100644
 +    PlayerbotWorldThread::SetTargetIcon(bot, bot->GetGroup(), RtiTargetValue::skullIndex, target->GetGUID());
      return true;
  }
+ 
 diff --git a/src/Ai/Raid/RS/Action/RSActions_BAL.cpp b/src/Ai/Raid/RS/Action/RSActions_BAL.cpp
 index df3c6fe..282359e 100644
 --- a/src/Ai/Raid/RS/Action/RSActions_BAL.cpp
@@ -1278,150 +1279,19 @@ index 29af068..fe50423 100644
                  return true;
              }
          }
-diff --git a/src/Script/WorldThr/PlayerbotWorldThread.cpp b/src/Script/WorldThr/PlayerbotWorldThread.cpp
-new file mode 100644
-index 0000000..37885ee
---- /dev/null
-+++ b/src/Script/WorldThr/PlayerbotWorldThread.cpp
-@@ -0,0 +1,90 @@
-+/*
-+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
-+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
-+ * or (at your option) any later version.
-+ */
-+
-+#include "PlayerbotWorldThread.h"
-+#include "Group.h"
-+#include "Log.h"
-+#include "PlayerbotOperations.h"
-+#include "PlayerbotThreadContext.h"
-+#include "PlayerbotWorldThreadProcessor.h"
-+
-+namespace
-+{
-+    class WorldThreadTask : public PlayerbotOperation
-+    {
-+    public:
-+        WorldThreadTask(std::string name, std::function<void()> task) : m_name(std::move(name)), m_task(std::move(task))
-+        {
-+        }
-+
-+        bool Execute() override
-+        {
-+            m_task();
-+            return true;
-+        }
-+
-+        std::string GetName() const override { return m_name; }
-+
-+    private:
-+        std::string m_name;
-+        std::function<void()> m_task;
-+    };
-+}
-+
-+void PlayerbotWorldThread::RunForBot(Player* bot, std::string name, std::function<void(Player*, PlayerbotAI*)> task)
-+{
-+    PlayerbotAI* botAI = PlayerbotsMgr::instance().GetPlayerbotAI(bot);
-+    if (!PlayerbotThreadContext::OtherMapsMayRun())
-+    {
-+        task(bot, botAI);
-+        return;
-+    }
-+
-+    if (!PlayerbotWorldThreadProcessor::instance().QueueOperation(
-+            std::make_unique<BotWorldThreadTask>(bot->GetGUID(), name, task)))
-+    {
-+        LOG_ERROR("playerbots", "{} for bot {} ran on its map thread instead", name, bot->GetName());
-+        task(bot, botAI);
-+    }
-+}
-+
-+void PlayerbotWorldThread::Run(std::string name, std::function<void()> task)
-+{
-+    if (!PlayerbotThreadContext::OtherMapsMayRun())
-+    {
-+        task();
-+        return;
-+    }
-+
-+    if (!PlayerbotWorldThreadProcessor::instance().QueueOperation(std::make_unique<WorldThreadTask>(name, task)))
-+    {
-+        LOG_ERROR("playerbots", "{} ran on a map thread instead", name);
-+        task();
-+    }
-+}
-+
-+void PlayerbotWorldThread::SetTargetIcon(Player* bot, Group* group, uint8 id, ObjectGuid targetGuid)
-+{
-+    if (!PlayerbotThreadContext::OtherMapsMayRun())
-+    {
-+        group->SetTargetIcon(id, bot->GetGUID(), targetGuid);
-+        return;
-+    }
-+
-+    // The core sets raid target icons on the world thread (MSG_RAID_TARGET_UPDATE)
-+    RunForBot(bot, "SetTargetIcon",
-+              [groupGuid = group->GetGUID(), id, targetGuid](Player* bot, PlayerbotAI* /*botAI*/)
-+              {
-+                  for (Group* current : {bot->GetGroup(), bot->GetOriginalGroup()})
-+                  {
-+                      if (current && current->GetGUID() == groupGuid)
-+                      {
-+                          current->SetTargetIcon(id, bot->GetGUID(), targetGuid);
-+                          return;
-+                      }
-+                  }
-+              });
-+}
-diff --git a/src/Script/WorldThr/PlayerbotWorldThread.h b/src/Script/WorldThr/PlayerbotWorldThread.h
-new file mode 100644
-index 0000000..9fd2962
---- /dev/null
-+++ b/src/Script/WorldThr/PlayerbotWorldThread.h
-@@ -0,0 +1,33 @@
-+/*
-+ * This file is part of the mod-playerbots module for AzerothCore. See AUTHORS file for Copyright
-+ * information; released under GNU GPL v2 license, redistribute/modify under version 2 of the License,
-+ * or (at your option) any later version.
-+ */
-+
-+#ifndef PLAYERBOTS_PLAYERBOTWORLDTHREAD_H
-+#define PLAYERBOTS_PLAYERBOTWORLDTHREAD_H
-+
-+#include "ObjectGuid.h"
-+#include <functional>
-+#include <string>
-+
-+class Group;
-+class Player;
-+class PlayerbotAI;
-+
-+// Changes the bot AI makes to state the core only changes on the world thread (groups, guilds, mail, the players
-+// of other maps). They run right away when no other map can be updating, as they always did, and otherwise on the
-+// world thread, up to about 50 ms later.
-+namespace PlayerbotWorldThread
-+{
-+    // Dropped if the bot has logged out by the time the world thread gets to it
-+    void RunForBot(Player* bot, std::string name, std::function<void(Player*, PlayerbotAI*)> task);
-+
-+    // Always runs, for work that must not be lost when the bot logs out, such as mail holding its items
-+    void Run(std::string name, std::function<void()> task);
-+
-+    // Group::SetTargetIcon by the bot, applied only if the bot is still in that group
-+    void SetTargetIcon(Player* bot, Group* group, uint8 id, ObjectGuid targetGuid);
-+}
-+
-+#endif
 diff --git a/src/Util/EncounterHelpers.cpp b/src/Util/EncounterHelpers.cpp
-index 0cddc20..916a623 100644
+index fbdb213..03198b3 100644
 --- a/src/Util/EncounterHelpers.cpp
 +++ b/src/Util/EncounterHelpers.cpp
-@@ -22,2 +22,3 @@
+@@ -28,6 +28,7 @@
+ #include "PathGenerator.h"
+ #include "Pet.h"
  #include "PlayerbotTextMgr.h"
 +#include "PlayerbotWorldThread.h"
  #include "Playerbots.h"
-@@ -165,7 +166,7 @@ bool MarkTargetWithIcon(Player* bot, Unit* target, uint8 iconId)
+ #include "RogueActions.h"
+ #include "RtiTargetValue.h"
+@@ -383,7 +384,7 @@ bool MarkTargetWithIcon(Player* bot, Unit* target, uint8 iconId)
      ObjectGuid currentGuid = group->GetTargetIcon(iconId);
      if (currentGuid != target->GetGUID())
      {
@@ -1430,7 +1300,7 @@ index 0cddc20..916a623 100644
          return true;
      }
  
-@@ -222,7 +223,7 @@ bool ClearTargetIcon(Player* bot, uint8 iconId)
+@@ -448,7 +449,7 @@ bool ClearTargetIcon(Player* bot, uint8 iconId)
      ObjectGuid currentGuid = group->GetTargetIcon(iconId);
      if (currentGuid != ObjectGuid::Empty)
      {

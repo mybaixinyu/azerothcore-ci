@@ -14,7 +14,7 @@ index 9b9d84d..1e00f61 100644
 @@ -859,7 +861,14 @@ void PlayerbotFactory::Randomize(bool incremental)
      }
      ClearInventory();
-     bot->RemoveAllSpellCooldown();
+     bot->GetSpellHistory()->ResetAllCooldowns();
 -    UnbindInstance();
 +
 +    // Instance binds are shared by every map, and the core unbinds on the world thread

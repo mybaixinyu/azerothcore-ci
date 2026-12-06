@@ -424,8 +424,9 @@ diff --git a/src/Bot/PlayerbotAI.h b/src/Bot/PlayerbotAI.h
 index 4c0ff8f..10030e1 100644
 --- a/src/Bot/PlayerbotAI.h
 +++ b/src/Bot/PlayerbotAI.h
-@@ -24,6 +24,7 @@
+@@ -24,7 +24,8 @@
  #include "SpellAuras.h"
+ #include "SpellHistory.h"
  #include "Util.h"
  #include "WorldPacket.h"
 +#include <mutex>

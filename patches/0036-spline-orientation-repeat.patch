@@ -32,9 +32,9 @@ diff --git a/src/server/game/Movement/Spline/MoveSpline.h b/src/server/game/Move
 index 2261f47f7..a3cf345b5 100644
 --- a/src/server/game/Movement/Spline/MoveSpline.h
 +++ b/src/server/game/Movement/Spline/MoveSpline.h
-@@ -69,6 +69,11 @@ namespace Movement
-         int32           point_Idx;
-         int32           point_Idx_offset;
+@@ -71,6 +71,11 @@ namespace Movement
+         // A vehicle exit the passenger asked for: the client plays the seat's voluntary exit animations
+         bool            VehicleExitVoluntary;
  
 +        // Last atan2 result and its exact input bits. Zeros are a valid entry: atan2(+0, +0) is +0.
 +        mutable uint32  lastAngleY{0};

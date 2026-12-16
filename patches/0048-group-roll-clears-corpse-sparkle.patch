@@ -119,11 +119,12 @@ index 62b2adc6055..6493215ebc8 100644
  
      // GUID of container that holds this loot (item_instance.entry), set for items that can be looted
      ObjectGuid containerGUID;
-@@ -362,6 +363,7 @@ struct Loot
+@@ -406,7 +407,8 @@ struct Loot
          roundRobinPlayer.Clear();
          i_LootValidatorRefMgr.clearReferences();
          loot_type = LOOT_NONE;
 +        pendingCorpseRollCleanup = false;
+         professionDropRate = 1.0f;
      }
  
      [[nodiscard]] bool empty() const { return items.empty() && gold == 0; }

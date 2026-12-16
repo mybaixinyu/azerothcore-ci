@@ -128,12 +128,9 @@ build instead of being silently skipped.
   When the map updater is active, every map of `Map.dbc` (135: 47 plain, 88 instance parents) is now
   created at startup, so the table is never written after that. Base maps are cheap until a player
   loads a grid; an empty map's update only walks its (empty) player list. No upstream issue yet.
-- `0020-mapupdater-barrier-release.patch` — upstream azerothcore/azerothcore-wotlk#27724 (open PR,
-  head `45cf7fa`), taken verbatim. `MapUpdater::update_finished()` decremented the pending counter
-  with `memory_order_acquire`, so no worker's decrement was a release and `wait()` returning did not
-  make the workers' map writes visible to the world thread; on arm64 that is a real ordering gap.
-  The first TSan run here (4 map threads, 1000 bots) showed the reports pairing the world thread
-  with a map worker that the PR describes. Drop this patch once the PR is merged.
+- `0020` retired when `Playerbot` picked up azerothcore/azerothcore-wotlk#27724 in `020e207d73eb`.
+  `MapUpdater::update_finished()` now uses a release decrement upstream, publishing each worker's
+  map writes to the world thread before `wait()` returns.
 - `0021-global-guid-generator-atomic.patch` — item guids come from one global generator, and every map
   thread takes them (loot, created items, quest rewards, the playerbots factory equipping bots), but
   `Generate()` read and bumped a plain counter, so two threads could hand out the same guid. The counter
@@ -208,7 +205,7 @@ build instead of being silently skipped.
 - `0044-random-movement-keep-path-filter.patch` — Corrects `0029`. The `PathGenerator` built per path started with a fresh filter, while the old member kept its filter for the life of the movement generator, with `UpdateFilter` adding what the creature stood in. The generator now saves the flags and restores them for the next path.
 - `0045-smart-event-type-set.patch` — `SmartScript::ProcessEventsFor` walked a script's whole event list for every hook, whether or not the script had an event of that type. Each script now keeps the set of event types in its list, filled by `AppendEvent`, the only writer, and the walk is skipped for a type the script does not have. The list only grows and an event's type never changes once added, so the set is exact and nothing that ran before is skipped. The game event scan, which calls every SmartAI creature and gameobject in the world on each game event start and stop, spent a third of its time in that walk. `scripts/check-0045.sh` runs after the patches and fails the build if anything else writes `mEvents` or the number of `event.type` assignments in `SmartScript` changes.
 - `0046-game-event-hook-prefetch.patch` — After 0045 the game event scan spends most of the time it does not spend walking the object store waiting on cache misses: the store entry of each creature or gameobject, the object, then its AI. The snapshot of guids the scan already takes now also keeps, for each guid, where the store holds its entry and the object's address, read from the entry the snapshot copies the guid from. The visit loop prefetches the entry twelve steps ahead and the fields its checks read eight steps ahead from those addresses, and the AI four steps ahead through a fresh lookup that by then hits the cache. The addresses are only prefetched, never read through, so a stale one costs nothing; the loop still looks every object up in the store, and what is called, and in which order, is unchanged. A first version looked the objects ahead up in the store instead, which moved the wait from the AI call into those lookups.
-- `0048-group-roll-clears-corpse-sparkle.patch` — upstream azerothcore/azerothcore-wotlk#28386 (open PR, head `a246eb27976e`), taken verbatim. A corpse's sparkle (`UNIT_DYNFLAG_LOOTABLE`) is only cleared by `DoLootRelease`, and `Group::CountTheRoll` only finished chests when a roll took the last item, so a corpse whose last item was rolled after every loot window had closed kept sparkling (and, from the code, stayed unskinnable) until someone opened and closed it again. The roll now marks the loot, and the corpse's next update closes any open loot windows and does what the release would have done: `AllLootRemovedFromCorpse`, flag removed, loot cleared. Corpses with gold or items left are unchanged. The flag is written by `CountTheRoll` next to the loot fields it already writes (`is_looted`, `unlootedCount`), from the same callers: the vote and disband handlers (`PROCESS_THREADUNSAFE`, world thread), the corpse's own roll timer, and bots, which call `CountRollVote` from their own map update. A bot that left the loot's map can therefore reach this loot from another map thread, as it already could before the patch. Drop this patch once the PR is merged.
+- `0048-group-roll-clears-corpse-sparkle.patch` — adapted from azerothcore/azerothcore-wotlk#28386 (`a246eb27976e`, closed without merging). A corpse's sparkle (`UNIT_DYNFLAG_LOOTABLE`) is only cleared by `DoLootRelease`, and `Group::CountTheRoll` only finished chests when a roll took the last item, so a corpse whose last item was rolled after every loot window had closed kept sparkling (and, from the code, stayed unskinnable) until someone opened and closed it again. The roll now marks the loot, and the corpse's next update closes any open loot windows and does what the release would have done: `AllLootRemovedFromCorpse`, flag removed, loot cleared. Corpses with gold or items left are unchanged. `CountTheRoll` sets the flag alongside the loot fields it already writes (`is_looted`, `unlootedCount`). The core now defers timed-out rolls (#28697), and module patch `0014` routes bot votes through the world thread during parallel map updates. Retire this patch when the fork handles the last roll on a corpse.
 - `module/0003-playerbots-water-breathing.patch` — a bot that is under water without a
   water-breathing aura casts spell 5697 (Unending Breath) on itself, so bots that
   follow their master into deep water no longer drown. Touches the module
@@ -231,9 +228,10 @@ build instead of being silently skipped.
   on the world thread, which never runs while maps update; bot actions called those
   handlers directly on their map thread. They now queue the packet on the bot's session,
   which `HandleBotPackets` drains on the world thread, as upstream already does for loot
-  and LFG. Where the action reads the outcome right away (accepting a group invite,
-  turning in a guild charter, picking a gossip option) the call and the follow-up run as
-  one `BotWorldThreadTask` on `PlayerbotWorldThreadProcessor`. Handlers the core marks
+  and LFG. Accepting a group invite and picking a gossip option each run the call and
+  its follow-up as one `BotWorldThreadTask` on `PlayerbotWorldThreadProcessor`.
+  Upstream `GuildTurnInOperation` now handles guild charters and checks whether the bot
+  joined another guild while queued (#3115, #3126). Handlers the core marks
   world-only but which only touch the bot's own map (trade, duel, quest sharing, logout
   cancel, mount animation, next-mail query) are left as they were. Those actions now
   happen up to a tick (queued packets) or about 50 ms (tasks) later, as a client's would.

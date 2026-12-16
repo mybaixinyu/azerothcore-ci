@@ -232,10 +232,11 @@ diff --git a/src/Ai/Base/Actions/RtiAction.cpp b/src/Ai/Base/Actions/RtiAction.c
 index 46efb91..2e1cda4 100644
 --- a/src/Ai/Base/Actions/RtiAction.cpp
 +++ b/src/Ai/Base/Actions/RtiAction.cpp
-@@ -6,6 +6,7 @@
+@@ -6,7 +6,8 @@
  
  #include "RtiAction.h"
  #include "Event.h"
+ #include "PlayerbotRepository.h"
 +#include "PlayerbotWorldThread.h"
  #include "Playerbots.h"
  #include "RtiTargetValue.h"

@@ -29,9 +29,10 @@ diff --git a/src/server/game/AI/SmartScripts/SmartScript.h b/src/server/game/AI/
 index 99f39636a..9da15c708 100644
 --- a/src/server/game/AI/SmartScripts/SmartScript.h
 +++ b/src/server/game/AI/SmartScripts/SmartScript.h
-@@ -209,6 +209,19 @@ public:
+@@ -209,7 +209,20 @@ public:
  
      SmartAIEventList const& GetEvents() const { return mEvents; }
+     bool HasAnyEventWithFlag(uint32 flag) const { return _allEventFlags & flag; }
  
 +    // The event's first two 128-byte lines hold what UpdateTimer reads; most scripts have up to two
 +    void PrefetchEvents() const
